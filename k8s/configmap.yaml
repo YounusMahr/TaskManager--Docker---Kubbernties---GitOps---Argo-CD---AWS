@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: scaleflow-config
+  namespace: default
+data:
+  PORT_AUTH: "5001"
+  PORT_TASK: "5002"
+  PORT_REPORT: "5003"
+  MONGO_URI: "mongodb://mongodb-service:27017/scaleflow"
+  RABBITMQ_URL: "amqp://rabbitmq-service:5672"
+  REDIS_URL: "redis://redis-service:6379"

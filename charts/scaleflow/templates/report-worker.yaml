@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: report-worker
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.reportWorker.replicaCount }}
+  selector:
+    matchLabels:
+      app: report-worker
+  template:
+    metadata:
+      labels:
+        app: report-worker
+    spec:
+      containers:
+      - name: report-worker
+        image: "{{ .Values.reportWorker.image.repository }}:{{ .Values.reportWorker.image.tag }}"
+        imagePullPolicy: {{ .Values.reportWorker.image.pullPolicy }}
+        ports:
+        - containerPort: {{ .Values.reportWorker.service.port }}
+        resources:
+          {{- toYaml .Values.reportWorker.resources | nindent 10 }}
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: {{ .Values.reportWorker.service.port }}
+          initialDelaySeconds: {{ .Values.reportWorker.probes.readiness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.reportWorker.probes.readiness.periodSeconds }}
+          timeoutSeconds: {{ .Values.reportWorker.probes.readiness.timeoutSeconds }}
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: {{ .Values.reportWorker.service.port }}
+          initialDelaySeconds: {{ .Values.reportWorker.probes.liveness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.reportWorker.probes.liveness.periodSeconds }}
+          timeoutSeconds: {{ .Values.reportWorker.probes.liveness.timeoutSeconds }}
+        env:
+        - name: PORT
+          valueFrom:
+            configMapKeyRef:
+              name: scaleflow-config
+              key: PORT_REPORT
+        - name: REDIS_URL
+          valueFrom:
+            configMapKeyRef:
+              name: scaleflow-config
+              key: REDIS_URL
+        - name: RABBITMQ_URL
+          valueFrom:
+            configMapKeyRef:
+              name: scaleflow-config
+              key: RABBITMQ_URL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: report-worker
+  namespace: {{ .Release.Namespace }}
+spec:
+  ports:
+  - port: {{ .Values.reportWorker.service.port }}
+    targetPort: {{ .Values.reportWorker.service.port }}
+  selector:
+    app: report-worker

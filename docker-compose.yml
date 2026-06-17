@@ -1,0 +1,128 @@
+version: '3.8'
+
+services:
+  # Shared MongoDB Instance
+  mongodb:
+    image: mongo:6.0
+    container_name: scaleflow-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - scaleflow-network
+
+  # Shared Redis Instance for Caching/Metrics
+  redis:
+    image: redis:7.0-alpine
+    container_name: scaleflow-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - scaleflow-network
+
+  # RabbitMQ Message Broker
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: scaleflow-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+    networks:
+      - scaleflow-network
+
+  # Auth Microservice
+  auth-service:
+    build:
+      context: ./services/auth-service
+      dockerfile: Dockerfile
+    container_name: scaleflow-auth-service
+    environment:
+      - PORT=5001
+      - MONGO_URI=mongodb://mongodb:27017/scaleflow_auth
+      - JWT_SECRET=scaleflow_super_secret_key
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - scaleflow-network
+
+  # Task Microservice
+  task-service:
+    build:
+      context: ./services/task-service
+      dockerfile: Dockerfile
+    container_name: scaleflow-task-service
+    environment:
+      - PORT=5002
+      - MONGO_URI=mongodb://mongodb:27017/scaleflow_tasks
+      - JWT_SECRET=scaleflow_super_secret_key
+      - RABBITMQ_URL=amqp://rabbitmq:5672
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - scaleflow-network
+
+  # Report & Analytics Worker
+  report-worker:
+    build:
+      context: ./services/report-worker
+      dockerfile: Dockerfile
+    container_name: scaleflow-report-worker
+    environment:
+      - PORT=5003
+      - REDIS_URL=redis://redis:6379
+      - RABBITMQ_URL=amqp://rabbitmq:5672
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - scaleflow-network
+
+  # Frontend Nginx Server & Gateway
+  frontend:
+    build:
+      context: ./services/frontend
+      dockerfile: Dockerfile
+    container_name: scaleflow-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - auth-service
+      - task-service
+      - report-worker
+    networks:
+      - scaleflow-network
+
+networks:
+  scaleflow-network:
+    driver: bridge
+
+volumes:
+  mongo_data:
+  redis_data:
+  rabbitmq_data:

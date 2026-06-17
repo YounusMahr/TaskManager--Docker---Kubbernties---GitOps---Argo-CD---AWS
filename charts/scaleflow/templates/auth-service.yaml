@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-service
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.authService.replicaCount }}
+  selector:
+    matchLabels:
+      app: auth-service
+  template:
+    metadata:
+      labels:
+        app: auth-service
+    spec:
+      containers:
+      - name: auth-service
+        image: "{{ .Values.authService.image.repository }}:{{ .Values.authService.image.tag }}"
+        imagePullPolicy: {{ .Values.authService.image.pullPolicy }}
+        ports:
+        - containerPort: {{ .Values.authService.service.port }}
+        resources:
+          {{- toYaml .Values.authService.resources | nindent 10 }}
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: {{ .Values.authService.service.port }}
+          initialDelaySeconds: {{ .Values.authService.probes.readiness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.authService.probes.readiness.periodSeconds }}
+          timeoutSeconds: {{ .Values.authService.probes.readiness.timeoutSeconds }}
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: {{ .Values.authService.service.port }}
+          initialDelaySeconds: {{ .Values.authService.probes.liveness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.authService.probes.liveness.periodSeconds }}
+          timeoutSeconds: {{ .Values.authService.probes.liveness.timeoutSeconds }}
+        env:
+        - name: PORT
+          valueFrom:
+            configMapKeyRef:
+              name: scaleflow-config
+              key: PORT_AUTH
+        - name: MONGO_URI
+          valueFrom:
+            configMapKeyRef:
+              name: scaleflow-config
+              key: MONGO_URI
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: scaleflow-secrets
+              key: JWT_SECRET
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service
+  namespace: {{ .Release.Namespace }}
+spec:
+  ports:
+  - port: {{ .Values.authService.service.port }}
+    targetPort: {{ .Values.authService.service.port }}
+  selector:
+    app: auth-service

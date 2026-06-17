@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rabbitmq
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.rabbitmq.replicaCount }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: rabbitmq
+  template:
+    metadata:
+      labels:
+        app: rabbitmq
+    spec:
+      containers:
+      - name: rabbitmq
+        image: "{{ .Values.rabbitmq.image.repository }}:{{ .Values.rabbitmq.image.tag }}"
+        imagePullPolicy: {{ .Values.rabbitmq.image.pullPolicy }}
+        ports:
+        - containerPort: {{ .Values.rabbitmq.service.amqpPort }}
+        - containerPort: {{ .Values.rabbitmq.service.mgmtPort }}
+        resources:
+          {{- toYaml .Values.rabbitmq.resources | nindent 10 }}
+        volumeMounts:
+        - name: rabbitmq-data
+          mountPath: /var/lib/rabbitmq
+        readinessProbe:
+          exec:
+            command:
+            - rabbitmq-diagnostics
+            - -q
+            - check_running
+          initialDelaySeconds: {{ .Values.rabbitmq.probes.readiness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.rabbitmq.probes.readiness.periodSeconds }}
+          timeoutSeconds: {{ .Values.rabbitmq.probes.readiness.timeoutSeconds }}
+        livenessProbe:
+          exec:
+            command:
+            - rabbitmq-diagnostics
+            - -q
+            - check_running
+          initialDelaySeconds: {{ .Values.rabbitmq.probes.liveness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.rabbitmq.probes.liveness.periodSeconds }}
+          timeoutSeconds: {{ .Values.rabbitmq.probes.liveness.timeoutSeconds }}
+      volumes:
+      - name: rabbitmq-data
+        persistentVolumeClaim:
+          claimName: rabbitmq-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq-service
+  namespace: {{ .Release.Namespace }}
+spec:
+  ports:
+  - name: amqp
+    port: {{ .Values.rabbitmq.service.amqpPort }}
+    targetPort: {{ .Values.rabbitmq.service.amqpPort }}
+  - name: management
+    port: {{ .Values.rabbitmq.service.mgmtPort }}
+    targetPort: {{ .Values.rabbitmq.service.mgmtPort }}
+  selector:
+    app: rabbitmq

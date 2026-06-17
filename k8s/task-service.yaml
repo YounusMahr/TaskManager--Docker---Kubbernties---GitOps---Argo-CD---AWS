@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: task-service
+  namespace: default
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: task-service
+  template:
+    metadata:
+      labels:
+        app: task-service
+    spec:
+      containers:
+      - name: task-service
+        image: task-service:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 5002
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 5002
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 5002
+          initialDelaySeconds: 30
+          periodSeconds: 20
+          timeoutSeconds: 5
+        env:
+        - name: PORT
+          valueFrom:
+            configMapKeyRef:
+              name: scaleflow-config
+              key: PORT_TASK
+        - name: MONGO_URI
+          valueFrom:
+            configMapKeyRef:
+              name: scaleflow-config
+              key: MONGO_URI
+        - name: RABBITMQ_URL
+          valueFrom:
+            configMapKeyRef:
+              name: scaleflow-config
+              key: RABBITMQ_URL
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: scaleflow-secrets
+              key: JWT_SECRET
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: task-service
+  namespace: default
+spec:
+  ports:
+  - port: 5002
+    targetPort: 5002
+  selector:
+    app: task-service

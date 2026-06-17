@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: task-service
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.taskService.replicaCount }}
+  selector:
+    matchLabels:
+      app: task-service
+  template:
+    metadata:
+      labels:
+        app: task-service
+    spec:
+      containers:
+      - name: task-service
+        image: "{{ .Values.taskService.image.repository }}:{{ .Values.taskService.image.tag }}"
+        imagePullPolicy: {{ .Values.taskService.image.pullPolicy }}
+        ports:
+        - containerPort: {{ .Values.taskService.service.port }}
+        resources:
+          {{- toYaml .Values.taskService.resources | nindent 10 }}
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: {{ .Values.taskService.service.port }}
+          initialDelaySeconds: {{ .Values.taskService.probes.readiness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.taskService.probes.readiness.periodSeconds }}
+          timeoutSeconds: {{ .Values.taskService.probes.readiness.timeoutSeconds }}
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: {{ .Values.taskService.service.port }}
+          initialDelaySeconds: {{ .Values.taskService.probes.liveness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.taskService.probes.liveness.periodSeconds }}
+          timeoutSeconds: {{ .Values.taskService.probes.liveness.timeoutSeconds }}
+        env:
+        - name: PORT
+          valueFrom:
+            configMapKeyRef:
+              name: scaleflow-config
+              key: PORT_TASK
+        - name: MONGO_URI
+          valueFrom:
+            configMapKeyRef:
+              name: scaleflow-config
+              key: MONGO_URI
+        - name: RABBITMQ_URL
+          valueFrom:
+            configMapKeyRef:
+              name: scaleflow-config
+              key: RABBITMQ_URL
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: scaleflow-secrets
+              key: JWT_SECRET
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: task-service
+  namespace: {{ .Release.Namespace }}
+spec:
+  ports:
+  - port: {{ .Values.taskService.service.port }}
+    targetPort: {{ .Values.taskService.service.port }}
+  selector:
+    app: task-service
