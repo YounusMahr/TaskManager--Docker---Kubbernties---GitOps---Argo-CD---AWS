@@ -1,0 +1,101 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'services/**'
+      - 'charts/**'
+      - '.github/workflows/ci-cd.yaml'
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }} # Needed for push authorization
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Extract Git Commit SHA
+        run: |
+          echo "SHA_TAG=sha-$(git rev-parse --short HEAD)" >> $GITHUB_ENV
+
+      # 1. Build and Push Auth Service
+      - name: Build and Push Auth Service
+        uses: docker/build-push-action@v4
+        with:
+          context: ./services/auth-service
+          push: true
+          tags: |
+            devyounus4/auth-service:latest
+            devyounus4/auth-service:${{ env.SHA_TAG }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # 2. Build and Push Task Service
+      - name: Build and Push Task Service
+        uses: docker/build-push-action@v4
+        with:
+          context: ./services/task-service
+          push: true
+          tags: |
+            devyounus4/task-service:latest
+            devyounus4/task-service:${{ env.SHA_TAG }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # 3. Build and Push Report Worker
+      - name: Build and Push Report Worker
+        uses: docker/build-push-action@v4
+        with:
+          context: ./services/report-worker
+          push: true
+          tags: |
+            devyounus4/report-worker:latest
+            devyounus4/report-worker:${{ env.SHA_TAG }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # 4. Build and Push Frontend
+      - name: Build and Push Frontend
+        uses: docker/build-push-action@v4
+        with:
+          context: ./services/frontend
+          push: true
+          tags: |
+            devyounus4/frontend:latest
+            devyounus4/frontend:${{ env.SHA_TAG }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # 5. Update Helm chart image tags in values.yaml using yq (pre-installed on ubuntu runners)
+      - name: Update Helm Chart Image Tags
+        run: |
+          yq -i '.frontend.image.tag = "${{ env.SHA_TAG }}"' charts/scaleflow/values.yaml
+          yq -i '.authService.image.tag = "${{ env.SHA_TAG }}"' charts/scaleflow/values.yaml
+          yq -i '.taskService.image.tag = "${{ env.SHA_TAG }}"' charts/scaleflow/values.yaml
+          yq -i '.reportWorker.image.tag = "${{ env.SHA_TAG }}"' charts/scaleflow/values.yaml
+
+      # 6. Commit and Push changes back to Git
+      - name: Commit and Push changes
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add charts/scaleflow/values.yaml
+          # [skip ci] prevents the push from triggering another workflow execution loop
+          git commit -m "Update service image tags to ${{ env.SHA_TAG }} [skip ci]" || echo "No changes to commit"
+          git push origin main

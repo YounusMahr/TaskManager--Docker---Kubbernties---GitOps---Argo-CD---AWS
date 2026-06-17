@@ -11,7 +11,7 @@ secrets:
 frontend:
   replicaCount: 2
   image:
-    repository: frontend
+    repository: devyounus4/frontend
     tag: latest
     pullPolicy: IfNotPresent
   service:
@@ -36,7 +36,7 @@ frontend:
 authService:
   replicaCount: 2
   image:
-    repository: auth-service
+    repository: devyounus4/auth-service
     tag: latest
     pullPolicy: IfNotPresent
   service:
@@ -61,7 +61,7 @@ authService:
 taskService:
   replicaCount: 2
   image:
-    repository: task-service
+    repository: devyounus4/task-service
     tag: latest
     pullPolicy: IfNotPresent
   service:
@@ -86,7 +86,7 @@ taskService:
 reportWorker:
   replicaCount: 1
   image:
-    repository: report-worker
+    repository: devyounus4/report-worker
     tag: latest
     pullPolicy: IfNotPresent
   service:
