@@ -5,6 +5,7 @@
 global:
   environment: production
   domain: scale.zentraai.tech
+  issuerEmail: younissmahar@gmail.com
 secrets:
   jwtSecret: "scaleflow_super_secret_key"
 frontend:

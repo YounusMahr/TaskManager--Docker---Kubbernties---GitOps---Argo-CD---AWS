@@ -3,9 +3,16 @@ kind: Ingress
 metadata:
   name: scaleflow-ingress
   namespace: default
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
 
 spec:
   ingressClassName: nginx
+  tls:
+  - hosts:
+    - scale.zentraai.tech
+    secretName: scaleflow-tls-cert
   rules:
   - host: scale.zentraai.tech
     http:
