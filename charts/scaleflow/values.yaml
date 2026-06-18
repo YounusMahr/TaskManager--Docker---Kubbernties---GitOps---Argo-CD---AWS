@@ -4,6 +4,7 @@
 
 global:
   environment: production
+  domain: scale.zentraai.tech
 secrets:
   jwtSecret: "scaleflow_super_secret_key"
 frontend:

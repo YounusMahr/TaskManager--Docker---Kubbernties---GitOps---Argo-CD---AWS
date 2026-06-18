@@ -6,7 +6,8 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-  - http:
+  - host: {{ .Values.global.domain | quote }}
+    http:
       paths:
       - path: /api/auth
         pathType: Prefix
