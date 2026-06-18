@@ -118,7 +118,7 @@ mongodb:
     port: 27017
   persistence:
     size: 2Gi
-    storageClass: standard
+    storageClass: local-path
   resources:
     requests:
       cpu: 200m
@@ -146,7 +146,7 @@ redis:
     port: 6379
   persistence:
     size: 1Gi
-    storageClass: standard
+    storageClass: local-path
   resources:
     requests:
       cpu: 100m
@@ -175,7 +175,7 @@ rabbitmq:
     mgmtPort: 15672
   persistence:
     size: 1Gi
-    storageClass: standard
+    storageClass: local-path
   resources:
     requests:
       cpu: 200m
