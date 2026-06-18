@@ -10,7 +10,7 @@ frontend:
   replicaCount: 2
   image:
     repository: devyounus4/frontend
-    tag: sha-4d217f7
+    tag: sha-bcef107
     pullPolicy: IfNotPresent
   service:
     port: 80
@@ -34,7 +34,7 @@ authService:
   replicaCount: 2
   image:
     repository: devyounus4/auth-service
-    tag: sha-4d217f7
+    tag: sha-bcef107
     pullPolicy: IfNotPresent
   service:
     port: 5001
@@ -58,7 +58,7 @@ taskService:
   replicaCount: 2
   image:
     repository: devyounus4/task-service
-    tag: sha-4d217f7
+    tag: sha-bcef107
     pullPolicy: IfNotPresent
   service:
     port: 5002
@@ -82,7 +82,7 @@ reportWorker:
   replicaCount: 1
   image:
     repository: devyounus4/report-worker
-    tag: sha-4d217f7
+    tag: sha-bcef107
     pullPolicy: IfNotPresent
   service:
     port: 5003
